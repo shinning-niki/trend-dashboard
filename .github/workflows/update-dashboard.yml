@@ -102,15 +102,32 @@ jobs:
             echo "BARK_KEY secret 未配置，跳过推送"
             exit 0
           fi
-          if [ ! -f dashboard/meta.json ]; then
-            echo "meta.json 不存在（fetch 未完成？），跳过推送"
-            exit 0
-          fi
-
           python3 <<'PY'
           import json, os, sys, urllib.request, urllib.parse, datetime
 
-          meta = json.loads(open("dashboard/meta.json", encoding="utf-8").read())
+          # 检查 meta.json 是否存在（fetch 失败时不存在），不存在则发 Bark 告警
+          try:
+              meta = json.loads(open("dashboard/meta.json", encoding="utf-8").read())
+          except (FileNotFoundError, json.JSONDecodeError) as e:
+              print(f"meta.json 异常: {e}，发 Bark 告警")
+              key = os.environ.get("BARK_KEY", "")
+              if key:
+                  url = f"https://api.day.app/{key}"
+                  payload = {
+                      "title": "⚠️ 趋势看版更新失败",
+                      "body": f"fetch 数据异常：{e}。可能 API 故障，请检查 Actions。",
+                      "group": "trend-dashboard-alert",
+                      "ttl": 600,
+                      "url": "https://github.com/shinning-niki/trend-dashboard/actions",
+                  }
+                  data = urllib.parse.urlencode(payload).encode("utf-8")
+                  req = urllib.request.Request(url, data=data, method="POST")
+                  try:
+                      with urllib.request.urlopen(req, timeout=15) as r:
+                          print(f"告警推送成功: {r.read().decode('utf-8', errors='ignore')[:200]}")
+                  except Exception as e2:
+                      print(f"告警推送失败: {e2}")
+              sys.exit(0)
           as_of = meta.get("asOfDate", "")
           pools = meta.get("pools", 0)
           cand = meta.get("cand", 0)
