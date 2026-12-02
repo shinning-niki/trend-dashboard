@@ -145,6 +145,13 @@ jobs:
           now_bj = datetime.datetime.utcnow() + datetime.timedelta(hours=8)
           print(f"asOfDate={as_of}  last_pushed={last_pushed}  now(BJ)={now_bj.strftime('%Y-%m-%d %H:%M')}")
 
+          # 只在北京 19:00 后推送（避免下午/凌晨触发占用当日推送额度，导致晚上不推）
+          # 12/2 修复：骄阳下午 16:05 自己触发 workflow 推送成功，marker 更新为当天，
+          # 晚上 19:30 automation 触发时 asOf==marker 跳过推送，骄阳晚上没收到。
+          if now_bj.hour < 19:
+              print(f"⏸ 北京时间 {now_bj.strftime('%H:%M')} 早于 19:00，只更新看版不推送（保留晚间推送额度）")
+              sys.exit(0)
+
           if not as_of:
               print("⏸ asOfDate 为空，跳过推送")
               sys.exit(0)
