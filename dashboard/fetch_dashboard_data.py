@@ -100,7 +100,10 @@ def category_key(name):
 
 
 def macro_key(cat):
-    """二级大类归并（骄阳10/14指令：每个大类只挑最优秀一只，不全部列出）。"""
+    """二级大类归并：每个大类只挑最优秀一只，不全部列出。
+    v3.4(12/21)：骄阳指令扩展行业归并——消费/食品饮料/医药/科技/芯片/新能源/军工等
+    同行业ETF只推最强一只，避免重复展示+省API token。"""
+    # 资产大类
     if "债" in cat or "短融" in cat:
         return "债券"
     if cat in ("红利低波", "A500红利", "央企红利", "港股央企红利", "港股红利", "红利"):
@@ -113,6 +116,21 @@ def macro_key(cat):
         return "美股"
     if cat in ("石油油气", "能源化工"):
         return "能源"
+    # 行业大类（12/21 骄阳指令）
+    if "消费" in cat:
+        return "消费"
+    if "食品" in cat or "饮料" in cat:
+        return "食品饮料"
+    if "医药" in cat or "医疗" in cat or "生物" in cat:
+        return "医药"
+    if "科技" in cat or "人工智能" in cat:
+        return "科技"
+    if "芯片" in cat or "半导体" in cat:
+        return "芯片半导体"
+    if "新能源" in cat or "光伏" in cat or "碳中和" in cat:
+        return "新能源"
+    if "军工" in cat or "国防" in cat:
+        return "军工"
     return cat
 
 
